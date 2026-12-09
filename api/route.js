@@ -8,7 +8,13 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { message, image, email, history } = req.body; 
+    const token = req.headers.authorization;
+    if (!token || !token.startsWith('Bearer ')) return res.status(401).json({text:'Please sign in.'});
+    const auth = await fetch("https://ywnnfvmyqiftjdwrtvts.supabase.co" + '/auth/v1/user', {headers:{Authorization:token,apikey:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3bm5mdm15cWlmdGpkd3J0dnRzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkyMDcxMzMsImV4cCI6MjA5NDc4MzEzM30.GdUhICvaoDA0mUrn_6Ic6uJojh85w046yCGhObD285w"}});
+    if (!auth.ok) return res.status(401).json({text:'Please sign in again.'});
+    const user = await auth.json();
+    const email = user.id === '37c80fb6-ce3f-4ac6-a729-5eba58fce1de' ? user.email : '';
+    const { message, image, history } = req.body; 
 
     let textPrompt = typeof message === 'string' ? message : '';
     if (typeof message === 'object' && message !== null) {
@@ -35,7 +41,7 @@ export default async function handler(req, res) {
     const formattedContents = [];
     
     if (history && Array.isArray(history)) {
-      history.forEach(msg => {
+      history.slice(-30).filter(msg => typeof msg?.message_text === "string").forEach(msg => {
         formattedContents.push({
           role: msg.sender === 'user' ? 'user' : 'model',
           parts: [{ text: msg.message_text }]
