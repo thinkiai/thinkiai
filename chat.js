@@ -3,6 +3,8 @@ const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 let currentUser = null;
+let accessToken = null;
+let authMode = "login";
 let attachedImageBase64 = null;
 let userPlanStatus = 'free'; 
 let currentChatId = crypto.randomUUID(); 
@@ -22,6 +24,10 @@ if (supabaseClient) {
 
         if (session) {
             currentUser = session.user;
+            accessToken = session.access_token;
+            userPlanStatus = 'free';
+            for (const id of ['signup-btn','reset-btn']) document.getElementById(id).hidden = true;
+            if (event === 'PASSWORD_RECOVERY') openAuth('update');
             if (loginBtn) loginBtn.style.display = 'none';
             if (welcomeTxt) {
                 welcomeTxt.style.display = 'inline';
@@ -37,6 +43,11 @@ if (supabaseClient) {
             loadChatHistory();
         } else {
             currentUser = null;
+            accessToken = null;
+            loadedMessagesArray = [];
+            currentChatId = crypto.randomUUID();
+            document.getElementById('history-sidebar-list').replaceChildren();
+            for (const id of ['signup-btn','reset-btn']) document.getElementById(id).hidden = false;
             userPlanStatus = 'free';
             if (loginBtn) loginBtn.style.display = 'inline';
             if (welcomeTxt) welcomeTxt.style.display = 'none';
@@ -57,20 +68,10 @@ window.handleLogout = async function() {
 };
 
 // 💳 GLOBAL STRIPE REDIRECT (Can be linked to any upgrade button)
-window.redirectToStripe = function() {
-    alert("Redirecting you to upgrade to Thinki Pro... 💖✨");
-    window.location.href = "https://buy.stripe.com/dRmeVfaiD7Wl2P75m757W00";
-};
+window.redirectToStripe = function() { alert("Payments are disabled in this security preview."); };
 
 // 📂 FILE UPLOAD INTERCEPT
-window.triggerFileUpload = function() {
-    if (userPlanStatus !== 'pro') {
-        window.redirectToStripe();
-        return;
-    }
-    const hiddenInput = document.getElementById('hidden-file-input');
-    if (hiddenInput) hiddenInput.click();
-};
+window.triggerFileUpload = function() { alert("File uploads are not enabled in this security preview yet."); };
 
 async function renderSidebarSessions() {
     if (!supabaseClient || !currentUser) return;
@@ -146,11 +147,9 @@ async function loadChatHistory() {
                 msgDiv.style.margin = "12px 0";
                 
                 if (msg.sender === 'user') {
-                    let userHtml = `<strong>You:</strong> ${msg.message_text}`;
-                    if (msg.image_url) userHtml += `<br><img src="${msg.image_url}" style="max-width: 180px; max-height: 180px; border-radius: 12px; margin-top: 6px;" />`;
-                    msgDiv.innerHTML = userHtml;
+                    msgDiv.textContent = "You: " + msg.message_text;
                 } else {
-                    msgDiv.innerHTML = `<strong>Thinki AI:</strong> <span>${msg.message_text}</span>`;
+                    msgDiv.textContent = "Thinki AI: " + msg.message_text;
                     msgDiv.style.color = "#60a5fa";
                     appendActionButtons(msgDiv, msg.message_text);
                 }
@@ -169,12 +168,7 @@ function appendActionButtons(containerDiv, plainText) {
         display: 'flex', gap: '14px', marginTop: '6px', paddingLeft: '75px', color: '#94a3b8', fontSize: '14px'
     });
 
-    actionBar.innerHTML = `
-        <span class="action-btn" title="Like" style="cursor:pointer;">👍</span>
-        <span class="action-btn" title="Dislike" style="cursor:pointer;">👎</span>
-        <span class="action-btn" title="Regenerate" style="cursor:pointer;" onclick="window.regenerateLastMessage()">🔄</span>
-        <span class="action-btn" title="Copy Conversation" style="cursor:pointer;" onclick="window.copyToClipboard(\`${plainText.replace(/`/g, '\\`').replace(/\${/g, '\\${')}\`)">📋</span>
-    `;
+    for (const [label, action] of [['🔄 Regenerate', () => window.regenerateLastMessage()], ['📋 Copy', () => window.copyToClipboard(plainText)]]) { const b = document.createElement('button'); b.textContent = label; b.onclick = action; actionBar.appendChild(b); }
     containerDiv.appendChild(actionBar);
 }
 
@@ -212,6 +206,7 @@ async function sendMessage() {
     const inputField = document.getElementById('userInput');
     const chatContainer = document.getElementById('chat-container');
     if (!inputField || !chatContainer) return;
+    if (!currentUser || !accessToken) { alert("Please sign in first."); return; }
 
     let messageText = inputField.value;
     if (!messageText.trim() && !attachedImageBase64) return;
@@ -223,7 +218,7 @@ async function sendMessage() {
 
     const userDiv = document.createElement('div');
     userDiv.style.margin = "12px 0";
-    userDiv.innerHTML = `<strong>You:</strong> ${messageText}`;
+    userDiv.textContent = "You: " + messageText;
     chatContainer.appendChild(userDiv);
     inputField.value = '';
 
@@ -236,7 +231,7 @@ async function sendMessage() {
     try {
        const response = await fetch('/api/route', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
             body: JSON.stringify({
                 message: messageText,
                 email: userEmail,
@@ -246,11 +241,12 @@ async function sendMessage() {
         });
         
         const data = await response.json();
+        if (!response.ok) { alert(data.text || "Request failed"); return; }
         let aiReplyText = data.text || "No response text found.";
         
         const aiDiv = document.createElement('div');
         aiDiv.style.margin = "8px 0";
-        aiDiv.innerHTML = `<strong>Thinki AI:</strong> <span>${aiReplyText}</span>`;
+        aiDiv.textContent = "Thinki AI: " + aiReplyText;
         aiDiv.style.color = "#60a5fa";
         
         appendActionButtons(aiDiv, aiReplyText);
@@ -267,28 +263,36 @@ document.addEventListener("DOMContentLoaded", () => {
     const sidebar = document.getElementById("thinki-sidebar") || document.querySelector(".sidebar");
     if (sidebar) sidebar.classList.add("collapsed");
     
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('status') === 'success') {
-        userPlanStatus = 'pro'; 
-        alert("Thank you for upgrading! Your Thinki Pro features are now fully activated 💖✨");
-        window.history.replaceState({}, document.title, window.location.pathname);
-    }
 });
 
-async function handleLogin() {
-    const email = prompt("Enter your email address to sign in:");
-    if (!email) return;
-    const genericPassword = "ThinkiGeniusUser2026!"; 
-    try {
-        let { data, error } = await supabaseClient.auth.signInWithPassword({ email: email, password: genericPassword });
-        if (error && error.message.includes("Invalid login credentials")) {
-            await supabaseClient.auth.signUp({ email: email, password: genericPassword });
-            alert("Welcome to Thinki AI! Account created successfully 🎉");
-        }
-        location.reload();
-    } catch (err) { location.reload(); }
+function openAuth(mode) {
+    authMode = mode;
+    document.getElementById('auth-title').textContent = ({login:'Sign in',signup:'Create account',reset:'Reset password',update:'Choose a new password'})[mode];
+    document.getElementById('email-label').hidden = mode === 'update';
+    document.getElementById('password-label').hidden = mode === 'reset';
+    document.getElementById('auth-email').required = mode !== 'update';
+    const pw = document.getElementById('auth-password'); pw.required = mode !== 'reset'; pw.value = ''; pw.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    document.getElementById('auth-status').textContent = '';
+    const dialog = document.getElementById('auth-dialog'); if (!dialog.open) dialog.showModal();
 }
-window.handleLogin = handleLogin;
+window.openAuth = openAuth;
+window.handleLogin = () => openAuth('login');
+document.getElementById('auth-form').addEventListener('submit', async e => {
+    e.preventDefault(); const status = document.getElementById('auth-status'); const btn = document.getElementById('auth-submit'); btn.disabled = true;
+    const email = document.getElementById('auth-email').value.trim(); const password = document.getElementById('auth-password').value;
+    try {
+        if (['signup','update'].includes(authMode) && password.length < 12) throw Error('Use at least 12 characters and a unique password.');
+        let result;
+        if (authMode === 'login') result = await supabaseClient.auth.signInWithPassword({email,password});
+        if (authMode === 'signup') result = await supabaseClient.auth.signUp({email,password,options:{emailRedirectTo:location.origin+'/'}});
+        if (authMode === 'reset') result = await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});
+        if (authMode === 'update') result = await supabaseClient.auth.updateUser({password});
+        if (result.error) throw result.error;
+        if (authMode === 'reset' || authMode === 'signup') status.textContent = 'Check your email for the next step.';
+        else document.getElementById('auth-dialog').close();
+    } catch(err) { status.textContent = err.message; } finally { btn.disabled = false; document.getElementById('auth-password').value = ''; }
+});
+window.downloadChatHistory = function() { const blob = new Blob([loadedMessagesArray.map(m => m.sender + ': ' + m.message_text).join('\n\n')],{type:'text/plain'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='thinkiai-chat.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); };
 // 🎙️ VOICE INPUT HANLDER (Web Speech API)
 window.startVoiceInput = function() {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
