@@ -97,6 +97,21 @@
             box-shadow: 0 2px 8px rgba(0,0,0,0.3);
         }
 
+        #auth-section {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 1100;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            max-width: calc(100% - 90px);
+            min-height: 40px;
+        }
+        #user-welcome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        #login-btn, #logout-btn { flex-shrink: 0; }
+        .main-chat-window { padding-top: 55px; }
+
         /* 🧠 Header brand design holding title text and logo side by side */
         .brand-header {
             display: flex !important;
@@ -189,6 +204,11 @@
     <div class="app-layout">
         
         <button class="menu-toggle-btn" onclick="toggleSidebarMenu()">☰</button>
+                <div id="auth-section" >
+                    <button id="login-btn" onclick="handleLogin()" style="padding: 6px 12px; border-radius: 15px; border: none; background: #3b82f6; color: white; cursor: pointer; font-weight: bold;">Sign In / Join Free</button>
+                    <span id="user-welcome" style="display: none; color: #fff; font-weight: bold; margin-right: 8px;"></span>
+                    <button id="logout-btn" onclick="handleLogout()" style="display: none; padding: 4px 8px; border-radius: 12px; border: 1px solid #ef4444; background: transparent; color: #ef4444; cursor: pointer;">Sign Out</button>
+                </div>
         
         <div id="thinki-sidebar" class="sidebar">
             <button onclick="createNewChatSession()" style="width: 100%; padding: 12px; background: #3b82f6; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; font-size: 14px; transition: background 0.2s; margin-bottom: 8px;">
@@ -207,11 +227,7 @@
             
             <div class="thinki-main-container">
                 
-                <div id="auth-section" style="text-align: right; margin-bottom: 10px; min-height: 35px;">
-                    <button id="login-btn" onclick="handleLogin()" style="padding: 6px 12px; border-radius: 15px; border: none; background: #3b82f6; color: white; cursor: pointer; font-weight: bold;">Sign In / Join Free</button>
-                    <span id="user-welcome" style="display: none; color: #fff; font-weight: bold; margin-right: 8px;"></span>
-                    <button id="logout-btn" onclick="handleLogout()" style="display: none; padding: 4px 8px; border-radius: 12px; border: 1px solid #ef4444; background: transparent; color: #ef4444; cursor: pointer;">Sign Out</button>
-                </div>
+
 
                 <div class="brand-header">
                     <span class="brand-logo-emoji">🧠</span>
