@@ -26,7 +26,6 @@ if (supabaseClient) {
             currentUser = session.user;
             accessToken = session.access_token;
             userPlanStatus = 'free';
-            for (const id of ['signup-btn','reset-btn']) document.getElementById(id).hidden = true;
             if (event === 'PASSWORD_RECOVERY') openAuth('update');
             if (loginBtn) loginBtn.style.display = 'none';
             if (welcomeTxt) {
@@ -47,7 +46,6 @@ if (supabaseClient) {
             loadedMessagesArray = [];
             currentChatId = crypto.randomUUID();
             document.getElementById('history-sidebar-list').replaceChildren();
-            for (const id of ['signup-btn','reset-btn']) document.getElementById(id).hidden = false;
             userPlanStatus = 'free';
             if (loginBtn) loginBtn.style.display = 'inline';
             if (welcomeTxt) welcomeTxt.style.display = 'none';
@@ -267,18 +265,39 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function openAuth(mode) {
     authMode = mode;
-    document.getElementById('auth-title').textContent = ({login:'Sign in',signup:'Create account',reset:'Reset password',update:'Choose a new password'})[mode];
+    document.getElementById('auth-title').textContent = ({login:'Welcome to ThinkiAI',signup:'Create your free account',reset:'Reset your password',update:'Choose a new password'})[mode];
+    document.getElementById('auth-description').textContent = ({login:'Your intelligent AI assistant',signup:'Get started with ThinkiAI.',reset:'Enter your email to receive a recovery link.',update:'Choose a unique password with at least 12 characters.'})[mode];
+    document.getElementById('auth-submit').textContent = ({login:'Sign In',signup:'Create Free Account',reset:'Send Reset Link',update:'Save New Password'})[mode];
+    document.getElementById('auth-forgot').hidden = mode !== 'login';
+    document.getElementById('auth-switch').hidden = mode !== 'login';
+    document.getElementById('auth-back').hidden = !['signup','reset'].includes(mode);
     document.getElementById('email-label').hidden = mode === 'update';
     document.getElementById('password-label').hidden = mode === 'reset';
     document.getElementById('auth-email').required = mode !== 'update';
     const pw = document.getElementById('auth-password'); pw.required = mode !== 'reset'; pw.value = ''; pw.autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+    hideAuthPassword();
     document.getElementById('auth-status').textContent = '';
     const dialog = document.getElementById('auth-dialog'); if (!dialog.open) dialog.showModal();
 }
+function hideAuthPassword() {
+    const pw = document.getElementById('auth-password');
+    const toggle = document.getElementById('auth-toggle');
+    pw.type = 'password'; toggle.textContent = 'Show'; toggle.setAttribute('aria-label','Show password'); toggle.setAttribute('aria-pressed','false');
+}
+document.getElementById('auth-toggle').addEventListener('click', () => {
+    const pw = document.getElementById('auth-password');
+    const toggle = document.getElementById('auth-toggle');
+    if (pw.type === 'text') return hideAuthPassword();
+    pw.type = 'text'; toggle.textContent = 'Hide'; toggle.setAttribute('aria-label','Hide password'); toggle.setAttribute('aria-pressed','true');
+});
+document.getElementById('auth-dialog').addEventListener('close', () => {
+    document.getElementById('auth-password').value = ''; hideAuthPassword();
+});
 window.openAuth = openAuth;
 window.handleLogin = () => openAuth('login');
 document.getElementById('auth-form').addEventListener('submit', async e => {
     e.preventDefault(); const status = document.getElementById('auth-status'); const btn = document.getElementById('auth-submit'); btn.disabled = true;
+    const controls = [...document.querySelectorAll('#auth-dialog button')]; controls.forEach(b => b.disabled = true);
     const email = document.getElementById('auth-email').value.trim(); const password = document.getElementById('auth-password').value;
     try {
         if (['signup','update'].includes(authMode) && password.length < 12) throw Error('Use at least 12 characters and a unique password.');
@@ -290,7 +309,7 @@ document.getElementById('auth-form').addEventListener('submit', async e => {
         if (result.error) throw result.error;
         if (authMode === 'reset' || authMode === 'signup') status.textContent = 'Check your email for the next step.';
         else document.getElementById('auth-dialog').close();
-    } catch(err) { status.textContent = err.message; } finally { btn.disabled = false; document.getElementById('auth-password').value = ''; }
+    } catch(err) { status.textContent = err.message; } finally { controls.forEach(b => b.disabled = false); document.getElementById('auth-password').value = ''; hideAuthPassword(); }
 });
 window.downloadChatHistory = function() { const blob = new Blob([loadedMessagesArray.map(m => m.sender + ': ' + m.message_text).join('\n\n')],{type:'text/plain'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='thinkiai-chat.txt'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); };
 // 🎙️ VOICE INPUT HANLDER (Web Speech API)

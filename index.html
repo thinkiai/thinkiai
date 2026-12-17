@@ -162,6 +162,26 @@
                 padding-top: 70px;
             }
         }
+
+        #auth-dialog { box-sizing:border-box; width:min(420px,calc(100vw - 32px)); max-height:calc(100dvh - 32px); overflow:auto; padding:26px; background:#1e293b; color:#f8fafc; border:1px solid #475569; border-radius:18px; box-shadow:0 24px 70px #0008; }
+        #auth-dialog::backdrop { background:#020617b8; }
+        #auth-dialog [hidden] { display:none !important; }
+        #auth-dialog h2 { margin:0 0 8px; text-align:center; font-size:24px; }
+        #auth-description { color:#cbd5e1; text-align:center; margin:0 0 22px; font-size:14px; }
+        #auth-dialog label { display:block; margin:14px 0 6px; font-size:14px; font-weight:600; }
+        #auth-dialog input { box-sizing:border-box; width:100%; padding:12px; background:#111827; color:#fff; border:1px solid #64748b; border-radius:9px; font:inherit; }
+        #auth-dialog button { font:inherit; cursor:pointer; border-radius:9px; min-height:42px; }
+        #auth-dialog button:focus-visible,#auth-dialog input:focus-visible { outline:2px solid #93c5fd; outline-offset:2px; }
+        #auth-dialog button:disabled { opacity:.55; cursor:wait; }
+        .auth-password-row { display:flex; gap:8px; align-items:center; }
+        .auth-password-row input { min-width:0; flex:1; }
+        #auth-toggle,#auth-cancel,#auth-back,#auth-signup { background:transparent; color:#bfdbfe; border:1px solid #64748b; padding:8px 12px; }
+        #auth-submit { width:100%; background:#2563eb; color:white; border:0; padding:12px; font-weight:700; }
+        #auth-forgot { display:block; margin:8px 0 0 auto; background:none; border:0; color:#bfdbfe; }
+        #auth-status { color:#e2e8f0; font-size:14px; overflow-wrap:anywhere; }
+        #auth-switch { border-top:1px solid #475569; margin-top:20px; padding-top:16px; text-align:center; }
+        #auth-signup,#auth-back,#auth-cancel { width:100%; margin-top:8px; }
+        #auth-switch p { font-size:14px; margin:0 0 6px; }
     </style>
 </head>
 <body>
@@ -188,8 +208,8 @@
             <div class="thinki-main-container">
                 
                 <div id="auth-section" style="text-align: right; margin-bottom: 10px; min-height: 35px;">
-                    <button id="login-btn" onclick="handleLogin()" style="padding: 6px 12px; border-radius: 15px; border: none; background: #3b82f6; color: white; cursor: pointer; font-weight: bold;">Sign In</button>
-                    <button id="signup-btn" onclick="openAuth('signup')">Create account</button> <button id="reset-btn" onclick="openAuth('reset')">Forgot password?</button> <span id="user-welcome" style="display: none; color: #fff; font-weight: bold; margin-right: 8px;"></span>
+                    <button id="login-btn" onclick="handleLogin()" style="padding: 6px 12px; border-radius: 15px; border: none; background: #3b82f6; color: white; cursor: pointer; font-weight: bold;">Sign In / Join Free</button>
+                    <span id="user-welcome" style="display: none; color: #fff; font-weight: bold; margin-right: 8px;"></span>
                     <button id="logout-btn" onclick="handleLogout()" style="display: none; padding: 4px 8px; border-radius: 12px; border: 1px solid #ef4444; background: transparent; color: #ef4444; cursor: pointer;">Sign Out</button>
                 </div>
 
@@ -224,6 +244,19 @@
         </div>
     </div>
 
-    <dialog id="auth-dialog" style="background:#1f2937;color:white;border:1px solid #64748b;border-radius:12px;width:min(340px,85vw)"><form id="auth-form"><h2 id="auth-title"></h2><label id="email-label">Email<input id="auth-email" type="email" autocomplete="email" style="display:block;width:95%;margin:8px 0"></label><label id="password-label">Password<input id="auth-password" type="password" autocomplete="current-password" style="display:block;width:95%;margin:8px 0"></label><p id="auth-status" role="status"></p><button id="auth-submit" type="submit">Continue</button> <button type="button" onclick="document.getElementById('auth-dialog').close()">Cancel</button></form></dialog><script src="chat.js"></script>
+    <dialog id="auth-dialog" aria-labelledby="auth-title" aria-describedby="auth-description">
+      <form id="auth-form">
+        <h2 id="auth-title"></h2><p id="auth-description"></p>
+        <div id="email-label"><label for="auth-email">Email address</label><input id="auth-email" type="email" autocomplete="email" placeholder="Enter your email"></div>
+        <div id="password-label"><label for="auth-password">Password</label><div class="auth-password-row"><input id="auth-password" type="password" autocomplete="current-password" placeholder="Enter your password"><button id="auth-toggle" type="button" aria-label="Show password" aria-pressed="false">Show</button></div></div>
+        <button id="auth-forgot" type="button" onclick="openAuth('reset')">Forgot password?</button>
+        <p id="auth-status" role="status" aria-live="polite"></p>
+        <button id="auth-submit" type="submit">Sign In</button>
+        <div id="auth-switch"><p>New to ThinkiAI?</p><button id="auth-signup" type="button" onclick="openAuth('signup')">Create Free Account</button></div>
+        <button id="auth-back" type="button" onclick="openAuth('login')" hidden>Back to Sign In</button>
+        <button id="auth-cancel" type="button" onclick="document.getElementById('auth-dialog').close()">Cancel</button>
+      </form>
+    </dialog>
+    <script src="chat.js"></script>
 </body>
 </html>
